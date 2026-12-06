@@ -1,0 +1,5 @@
+sb.json
+farm.log
+downloaded_files/
+__pycache__/
+*.pyc
