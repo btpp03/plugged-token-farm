@@ -27,7 +27,9 @@ jobs:
       - name: deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb libnss3 libgconf-2-4 libatk1.0-0 libatk-bridge2.0-0 libgdk-pixbuf2.0-0 libgtk-3-0 libgbm-dev libasound2t64 unzip curl
+          sudo apt-get install -y -qq xvfb unzip curl || true
+          # Chrome 及其依赖由 SeleniumBase 自动管理；仅补 xvfb + 解压工具
+          google-chrome --version || google-chrome-stable --version || echo "chrome not preinstalled - seleniumbase will fetch"
       - name: pydeps
         run: |
           python -m pip install --upgrade pip -q
