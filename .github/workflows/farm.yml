@@ -51,4 +51,4 @@ jobs:
           PROVIDERS: ${{ github.event.inputs.providers }}
           MAX_EACH: ${{ github.event.inputs.max_each }}
         run: |
-          xvfb-run -a python farm.py --providers "$PROVIDERS" --max-each "${MAX_EACH:-0}" 2>&1 | tee farm.log
+          xvfb-run -a python farm.py --providers "${PROVIDERS:-cuty,adfocus}" --max-each "${MAX_EACH:-0}" 2>&1 | tee farm.log
