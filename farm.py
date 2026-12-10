@@ -235,6 +235,34 @@ def notify(msg):
         log("[notify] err", repr(e)[:120])
 
 
+def keepalive():
+    """写一个心跳文件到服务器，刷新面板 last_activity，防止 72h 闲置被 park（不花 token）。
+    实测：只读 API 不刷新闲置计时，但写/删文件会刷新。"""
+    servers = api("/api/client/servers").get("servers", {}).get("data", [])
+    if not servers:
+        log("[keepalive] 无服务器"); return None
+    sv = servers[0]
+    uuid, name = sv.get("uuid"), sv.get("name")
+    body = f"hb {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\n".encode()
+    req = urllib.request.Request(
+        f"{PANEL}/api/client/servers/{uuid}/files/write?file=%2F.hermes_keepalive",
+        data=body, method="POST",
+        headers={"Cookie": f"calagopus_session={COOKIE}", "User-Agent": UA,
+                 "Accept": "application/json", "Content-Type": "text/plain"})
+    try:
+        urllib.request.urlopen(req, timeout=25).read()
+        # 读回 limbo 确认 last_activity 已刷新
+        lim = api(f"/api/client/servers/{uuid}/limbo").get("limbo", {})
+        log(f"[keepalive] {name} last_activity={lim.get('last_activity')}")
+        return lim.get("last_activity")
+    except urllib.error.HTTPError as e:
+        msg = e.read().decode(errors="replace")[:200]
+        log(f"[keepalive] FAIL http {e.code}: {msg}")
+        return {"_http": e.code, "_body": msg}
+    except Exception as e:
+        log("[keepalive] err", repr(e)[:120]); return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--providers", default="cuty,adfocus")
@@ -245,6 +273,12 @@ def main():
         log("FATAL: PLUGGED_COOKIE 未设置"); return 1
     if not SUB_URL:
         log("FATAL: PLUGGED_SUB_URL 未设置"); return 1
+
+    # 先保活：写心跳文件刷新面板闲置计时（不花 token），防止 72h 被 park
+    try:
+        keepalive()
+    except Exception as e:
+        log("[keepalive] wrapper err", repr(e)[:120])
 
     before = get_tokens()
     log(f"[start] balance={before.get('tokens')} frac={before.get('token_fraction')}")

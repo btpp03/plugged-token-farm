@@ -16,6 +16,20 @@ concurrency:
   group: plugged-farm
   cancel-in-progress: false
 jobs:
+  keepalive:
+    # 轻量保活：纯 stdlib 写心跳文件刷新闲置计时，几秒完成。与 farm 并行、互不影响。
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: keepalive
+        env:
+          PLUGGED_COOKIE: ${{ secrets.PLUGGED_COOKIE }}
+        run: python keepalive.py
+
   farm:
     runs-on: ubuntu-latest
     timeout-minutes: 40
